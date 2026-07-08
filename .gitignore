@@ -1,0 +1,46 @@
+# ─── Datasets (large files) ───
+datasets/
+quarantine/
+
+# ─── Model weights (large binary files) ───
+models/*.pth
+
+# ─── QC intermediate outputs ───
+qc_report/qc_results.csv
+qc_report/bad_*.csv
+qc_report/after_clean/
+
+# ─── Kaggle credentials ───
+kaggle.json
+
+# ─── Jupyter Notebook checkpoints ───
+.ipynb_checkpoints/
+*.ipynb
+
+# ─── Python ───
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+dist/
+build/
+*.egg
+
+# ─── Virtual environments ───
+venv/
+env/
+.venv/
+.env/
+
+# ─── IDE ───
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# ─── OS ───
+.DS_Store
+Thumbs.db
+desktop.ini

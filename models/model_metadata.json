@@ -1,0 +1,13 @@
+{
+  "architecture": "SiameseNetwork + MobileNetV3-Small",
+  "embedding_dim": 128,
+  "image_size": 112,
+  "best_threshold": 0.53,
+  "test_accuracy": 0.9927732418086082,
+  "roc_auc": 0.9990362795097,
+  "train_pairs": 375262,
+  "val_pairs": 46907,
+  "test_pairs": 46909,
+  "epochs": 20,
+  "total_training_time_minutes": 988.9
+}

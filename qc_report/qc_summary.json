@@ -1,0 +1,50 @@
+{
+  "CelebA": {
+    "total": 500,
+    "corrupted": 0,
+    "duplicate": 0,
+    "too_small": 0,
+    "too_dark": 0,
+    "too_bright": 0,
+    "blurry": 2,
+    "grayscale": 0,
+    "clean_count": 498,
+    "clean_pct": 99.6
+  },
+  "LFW": {
+    "total": 500,
+    "corrupted": 0,
+    "duplicate": 0,
+    "too_small": 0,
+    "too_dark": 0,
+    "too_bright": 0,
+    "blurry": 9,
+    "grayscale": 1,
+    "clean_count": 491,
+    "clean_pct": 98.2
+  },
+  "UTKFace": {
+    "total": 500,
+    "corrupted": 0,
+    "duplicate": 0,
+    "too_small": 0,
+    "too_dark": 0,
+    "too_bright": 0,
+    "blurry": 323,
+    "grayscale": 15,
+    "clean_count": 177,
+    "clean_pct": 35.4
+  },
+  "FER2013": {
+    "total": 500,
+    "corrupted": 0,
+    "duplicate": 4,
+    "too_small": 0,
+    "too_dark": 1,
+    "too_bright": 0,
+    "blurry": 0,
+    "grayscale": 500,
+    "clean_count": 495,
+    "clean_pct": 99.0
+  }
+}
