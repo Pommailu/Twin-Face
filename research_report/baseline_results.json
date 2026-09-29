@@ -1,0 +1,31 @@
+{
+  "our_model": {
+    "name": "MobileNetV3-Small (Ours)",
+    "parameters": 1108128,
+    "size_mb": 4.23,
+    "gpu_latency_ms": 7.01,
+    "cpu_latency_ms": 10.28,
+    "accuracy": 94.33,
+    "roc_auc": 0.9822,
+    "eer": 5.75,
+    "tar_01": 42.17,
+    "tar_10": 83.4
+  },
+  "baseline_facenet": {
+    "name": "FaceNet (InceptionResnetV1)",
+    "parameters": 27910327,
+    "size_mb": 106.47,
+    "gpu_latency_ms": 19.59,
+    "cpu_latency_ms": 44.5,
+    "accuracy": 60.72,
+    "roc_auc": 0.6492,
+    "eer": 39.75,
+    "tar_01": 1.3,
+    "tar_10": 7.1
+  },
+  "multipliers": {
+    "parameter_reduction": 25.2,
+    "gpu_speedup": 2.79,
+    "cpu_speedup": 4.33
+  }
+}

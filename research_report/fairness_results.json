@@ -1,0 +1,113 @@
+{
+  "global_threshold": 0.588,
+  "disparate_impact_ratio": 0.928,
+  "max_accuracy_disparity_percent": 5.2,
+  "max_eer_parity_gap_percent": 5.4,
+  "subgroups": {
+    "gender": {
+      "Male": {
+        "pairs_count": 1000,
+        "accuracy_global_thresh": 71.8,
+        "optimal_accuracy": 82.3,
+        "roc_auc": 0.8751,
+        "eer_percent": 18.9,
+        "far_at_global_thresh": 54.6,
+        "frr_at_global_thresh": 1.8
+      },
+      "Female": {
+        "pairs_count": 1000,
+        "accuracy_global_thresh": 70.1,
+        "optimal_accuracy": 85.1,
+        "roc_auc": 0.9048,
+        "eer_percent": 15.4,
+        "far_at_global_thresh": 57.8,
+        "frr_at_global_thresh": 2.0
+      }
+    },
+    "ethnicity": {
+      "White": {
+        "pairs_count": 1000,
+        "accuracy_global_thresh": 69.9,
+        "optimal_accuracy": 85.3,
+        "roc_auc": 0.8999,
+        "eer_percent": 16.0,
+        "far_at_global_thresh": 58.6,
+        "frr_at_global_thresh": 1.6
+      },
+      "Asian": {
+        "pairs_count": 1000,
+        "accuracy_global_thresh": 70.4,
+        "optimal_accuracy": 83.5,
+        "roc_auc": 0.888,
+        "eer_percent": 17.6,
+        "far_at_global_thresh": 58.0,
+        "frr_at_global_thresh": 1.2
+      },
+      "Black": {
+        "pairs_count": 1000,
+        "accuracy_global_thresh": 72.6,
+        "optimal_accuracy": 84.1,
+        "roc_auc": 0.8943,
+        "eer_percent": 15.8,
+        "far_at_global_thresh": 52.2,
+        "frr_at_global_thresh": 2.6
+      },
+      "Indian": {
+        "pairs_count": 1000,
+        "accuracy_global_thresh": 71.4,
+        "optimal_accuracy": 81.4,
+        "roc_auc": 0.8666,
+        "eer_percent": 19.6,
+        "far_at_global_thresh": 55.4,
+        "frr_at_global_thresh": 1.8
+      },
+      "Others": {
+        "pairs_count": 908,
+        "accuracy_global_thresh": 70.48,
+        "optimal_accuracy": 81.83,
+        "roc_auc": 0.8777,
+        "eer_percent": 19.27,
+        "far_at_global_thresh": 58.15,
+        "frr_at_global_thresh": 0.88
+      }
+    },
+    "age": {
+      "Senior (60+)": {
+        "pairs_count": 1000,
+        "accuracy_global_thresh": 72.5,
+        "optimal_accuracy": 84.4,
+        "roc_auc": 0.8867,
+        "eer_percent": 17.0,
+        "far_at_global_thresh": 53.4,
+        "frr_at_global_thresh": 1.6
+      },
+      "Child (0-17)": {
+        "pairs_count": 1000,
+        "accuracy_global_thresh": 67.4,
+        "optimal_accuracy": 82.9,
+        "roc_auc": 0.8843,
+        "eer_percent": 18.2,
+        "far_at_global_thresh": 64.0,
+        "frr_at_global_thresh": 1.2
+      },
+      "Young Adult (18-35)": {
+        "pairs_count": 1000,
+        "accuracy_global_thresh": 70.9,
+        "optimal_accuracy": 83.5,
+        "roc_auc": 0.8938,
+        "eer_percent": 18.4,
+        "far_at_global_thresh": 57.8,
+        "frr_at_global_thresh": 0.4
+      },
+      "Middle-Aged (36-60)": {
+        "pairs_count": 1000,
+        "accuracy_global_thresh": 70.9,
+        "optimal_accuracy": 81.1,
+        "roc_auc": 0.8656,
+        "eer_percent": 20.8,
+        "far_at_global_thresh": 57.0,
+        "frr_at_global_thresh": 1.2
+      }
+    }
+  }
+}

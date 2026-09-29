@@ -1,0 +1,50 @@
+{
+  "full_metrics": {
+    "subset": "Full Set (6,000)",
+    "count": 6000,
+    "genuine_count": 3000,
+    "imposter_count": 3000,
+    "accuracy_percent": 94.47,
+    "roc_auc": 0.9822,
+    "eer_percent": 5.8,
+    "tar_at_far_0_1_percent": 22.2,
+    "tar_at_far_1_0_percent": 86.17,
+    "d_prime_separability": 3.416,
+    "threshold": 0.5856
+  },
+  "clean_metrics": {
+    "subset": "Clean Subset (5,635)",
+    "count": 5635,
+    "genuine_count": 2837,
+    "imposter_count": 2798,
+    "accuracy_percent": 95.46,
+    "roc_auc": 0.9863,
+    "eer_percent": 4.65,
+    "tar_at_far_0_1_percent": 17.45,
+    "tar_at_far_1_0_percent": 88.61,
+    "d_prime_separability": 3.596,
+    "threshold": 0.5976
+  },
+  "hard_metrics": {
+    "subset": "Hard Subset (365)",
+    "count": 365,
+    "genuine_count": 163,
+    "imposter_count": 202,
+    "accuracy_percent": 83.01,
+    "roc_auc": 0.8967,
+    "eer_percent": 17.81,
+    "tar_at_far_0_1_percent": 10.43,
+    "tar_at_far_1_0_percent": 38.65,
+    "d_prime_separability": 1.835,
+    "threshold": 0.4995
+  },
+  "degradation": {
+    "accuracy_drop_percent": 12.45,
+    "eer_increase_percent": 13.16,
+    "tar_drop_percent": 49.96
+  },
+  "failure_counts": {
+    "false_accepts": 133,
+    "false_rejects": 199
+  }
+}

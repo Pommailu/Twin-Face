@@ -1,0 +1,29 @@
+[
+  {
+    "case": "Genuine Match (Same Identity)",
+    "image1": "C:\\Users\\USER\\Desktop\\face\\datasets\\LFW\\lfw-deepfunneled\\lfw-deepfunneled\\Abel_Pacheco\\Abel_Pacheco_0001.jpg",
+    "image2": "C:\\Users\\USER\\Desktop\\face\\datasets\\LFW\\lfw-deepfunneled\\lfw-deepfunneled\\Abel_Pacheco\\Abel_Pacheco_0004.jpg",
+    "cosine_similarity": 0.9114,
+    "prediction": "SAME",
+    "ground_truth": "SAME",
+    "quality": "clean"
+  },
+  {
+    "case": "Imposter Pair (Different Identity)",
+    "image1": "C:\\Users\\USER\\Desktop\\face\\datasets\\LFW\\lfw-deepfunneled\\lfw-deepfunneled\\Abdel_Madi_Shabneh\\Abdel_Madi_Shabneh_0001.jpg",
+    "image2": "C:\\Users\\USER\\Desktop\\face\\datasets\\LFW\\lfw-deepfunneled\\lfw-deepfunneled\\Dean_Barker\\Dean_Barker_0001.jpg",
+    "cosine_similarity": 0.2386,
+    "prediction": "DIFF",
+    "ground_truth": "DIFF",
+    "quality": "clean"
+  },
+  {
+    "case": "Hard Robustness Case (Challenging Conditions)",
+    "image1": "C:\\Users\\USER\\Desktop\\face\\quarantine\\LFW\\Anders_Fogh_Rasmussen_0001__dark.jpg",
+    "image2": "C:\\Users\\USER\\Desktop\\face\\datasets\\LFW\\lfw-deepfunneled\\lfw-deepfunneled\\Anders_Fogh_Rasmussen\\Anders_Fogh_Rasmussen_0003.jpg",
+    "cosine_similarity": 0.5744,
+    "prediction": "SAME",
+    "ground_truth": "SAME",
+    "quality": "hard"
+  }
+]

@@ -1,0 +1,9 @@
+category,configuration,backbone,loss_function,embedding_dim,parameters,gpu_latency_ms,training_time_s,accuracy_percent,roc_auc,eer_percent,tar_at_far_1_0_percent
+Baseline,MobileNetV3 + Cosine + 128d (Baseline),mobilenet_v3_small,cosine,128,1108128,5.93,533.6,80.85,0.8782,21.14,13.82
+Backbone,ResNet18 + Cosine + 128d,resnet18,cosine,128,11341248,10.5,539.6,86.5,0.9342,14.25,29.36
+Backbone,EfficientNet-B0 + Cosine + 128d,efficientnet_b0,cosine,128,4368892,17.17,767.0,83.8,0.9002,17.25,11.55
+Loss Function,MobileNetV3 + Contrastive (Euclidean) + 128d,mobilenet_v3_small,contrastive,128,1108128,7.44,490.7,77.5,0.8495,22.8,6.82
+Loss Function,MobileNetV3 + Triplet Loss + 128d,mobilenet_v3_small,triplet,128,1108128,3.73,335.0,79.9,0.8738,20.82,17.45
+Loss Function,MobileNetV3 + ArcFace-Style + 128d,mobilenet_v3_small,arcface,128,1108128,4.37,286.8,80.2,0.8718,20.9,11.55
+Embedding Dim,MobileNetV3 + Cosine + 64d,mobilenet_v3_small,cosine,64,1091680,3.46,298.6,80.65,0.874,20.76,12.91
+Embedding Dim,MobileNetV3 + Cosine + 256d,mobilenet_v3_small,cosine,256,1141024,4.68,293.0,81.65,0.8896,18.84,14.82

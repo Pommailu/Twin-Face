@@ -1,0 +1,44 @@
+[
+  {
+    "model_name": "FaceNet (InceptionResnetV1)",
+    "parameters": 27910327,
+    "size_mb": 106.47,
+    "cpu_latency_ms": 46.94,
+    "overall_accuracy": 69.89,
+    "overall_accuracy_std": 3.08,
+    "twin_far": 84.33,
+    "general_far": 0.0,
+    "d_prime_twin": 0.298,
+    "d_prime_general": 3.396,
+    "eer_overall": 32.92,
+    "tar_at_far_1_0": 4.33
+  },
+  {
+    "model_name": "Vanilla Siamese (MobileNetV3)",
+    "parameters": 1108128,
+    "size_mb": 4.23,
+    "cpu_latency_ms": 8.85,
+    "overall_accuracy": 65.44,
+    "overall_accuracy_std": 3.93,
+    "twin_far": 90.33,
+    "general_far": 8.33,
+    "d_prime_twin": 0.15,
+    "d_prime_general": 3.027,
+    "eer_overall": 42.58,
+    "tar_at_far_1_0": 2.0
+  },
+  {
+    "model_name": "Proposed DRA-Siamese (Ours)",
+    "parameters": 1297154,
+    "size_mb": 4.95,
+    "cpu_latency_ms": 10.12,
+    "overall_accuracy": 69.11,
+    "overall_accuracy_std": 2.71,
+    "twin_far": 88.33,
+    "general_far": 0.0,
+    "d_prime_twin": 0.393,
+    "d_prime_general": 6.068,
+    "eer_overall": 32.92,
+    "tar_at_far_1_0": 3.0
+  }
+]

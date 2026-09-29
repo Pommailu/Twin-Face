@@ -1,0 +1,41 @@
+{
+  "datasets": [
+    {
+      "dataset": "LFW (In-Domain)",
+      "num_pairs": 6000,
+      "accuracy_percent": 94.33,
+      "roc_auc": 0.9822,
+      "eer_percent": 5.75,
+      "tar_at_far_0_1_percent": 42.17,
+      "tar_at_far_1_0_percent": 83.4,
+      "d_prime_separability": 3.416
+    },
+    {
+      "dataset": "CelebA (Cross-Domain)",
+      "num_pairs": 6000,
+      "accuracy_percent": 67.65,
+      "best_threshold": 0.4875,
+      "roc_auc": 0.728,
+      "eer_percent": 32.67,
+      "tar_at_far_0_1_percent": 1.23,
+      "tar_at_far_1_0_percent": 4.83,
+      "d_prime_separability": 0.856,
+      "genuine_mean": 0.6389,
+      "imposter_mean": 0.4201
+    },
+    {
+      "dataset": "FFHQ (High-Fidelity)",
+      "num_pairs": 6000,
+      "accuracy_percent": 92.83,
+      "best_threshold": 0.6857,
+      "roc_auc": 0.9705,
+      "eer_percent": 7.77,
+      "tar_at_far_0_1_percent": 10.0,
+      "tar_at_far_1_0_percent": 27.77,
+      "d_prime_separability": 2.76,
+      "genuine_mean": 0.9023,
+      "imposter_mean": 0.3665
+    }
+  ],
+  "summary": "Cross-dataset generalization demonstrates whether representations generalize beyond LFW conditions."
+}
