@@ -1,0 +1,360 @@
+"""
+Automated Celebrity Twins Collector & Benchmark Builder
+======================================================
+Collects high-resolution authentic photographs of famous identical twins
+from Wikimedia Commons (Public Domain / Creative Commons), automatically
+crops and aligns faces using 5-Point Affine Transformation, and builds
+the Trio-Verification benchmark dataset for real-world identical twin evaluation.
+
+Features:
+- Curated list of 15 identical twin celebrity pairs (30 unique individuals)
+- Automated Wikimedia Commons image extraction with rate-limiting
+- MTCNN-based face detection and quality filtering (rejects non-faces or poor crops)
+- 5-Point Affine Canonical Alignment (112x112 and 224x224)
+- Automated Generation of Trio-Verification Benchmark JSON:
+    * Genuine Pairs (Same twin, different photos)
+    * Twin Imposter Pairs (Twin A vs Twin B - Extreme Hard Negative)
+    * General Imposter Pairs (Twin vs Unrelated Celebrity)
+
+Usage:
+    python celebrity_twins_collector.py
+"""
+
+import os
+import sys
+import time
+import json
+import urllib.request
+import urllib.parse
+from PIL import Image
+import numpy as np
+import cv2
+import torch
+
+from face_alignment import FaceAligner
+
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+BASE_DIR = os.path.join(SCRIPT_DIR, "datasets")
+REAL_TWINS_DIR = os.path.join(BASE_DIR, "REAL_TWINS")
+RAW_IMG_DIR = os.path.join(REAL_TWINS_DIR, "raw")
+ALIGNED_IMG_DIR = os.path.join(REAL_TWINS_DIR, "aligned")
+PAIRS_JSON_PATH = os.path.join(REAL_TWINS_DIR, "real_twins_verification_pairs.json")
+
+# 15 Curated Identical Twin Celebrity Pairs (Monozygotic Twins)
+CELEBRITY_TWIN_PAIRS = [
+    {
+        "family_id": "fam_sprouse",
+        "twin_a_name": "Cole Sprouse",
+        "twin_b_name": "Dylan Sprouse",
+        "occupation": "Actor"
+    },
+    {
+        "family_id": "fam_winklevoss",
+        "twin_a_name": "Cameron Winklevoss",
+        "twin_b_name": "Tyler Winklevoss",
+        "occupation": "Entrepreneur / Athlete"
+    },
+    {
+        "family_id": "fam_phelps",
+        "twin_a_name": "James Phelps",
+        "twin_b_name": "Oliver Phelps",
+        "occupation": "Actor (Harry Potter Weasley Twins)"
+    },
+    {
+        "family_id": "fam_olsen",
+        "twin_a_name": "Mary-Kate Olsen",
+        "twin_b_name": "Ashley Olsen",
+        "occupation": "Designer / Actress"
+    },
+    {
+        "family_id": "fam_bella",
+        "twin_a_name": "Brie Bella",
+        "twin_b_name": "Nikki Bella",
+        "occupation": "WWE Wrestler / TV Personality"
+    },
+    {
+        "family_id": "fam_mowry",
+        "twin_a_name": "Tia Mowry",
+        "twin_b_name": "Tamera Mowry",
+        "occupation": "Actress"
+    },
+    {
+        "family_id": "fam_ashmore",
+        "twin_a_name": "Shawn Ashmore",
+        "twin_b_name": "Aaron Ashmore",
+        "occupation": "Actor (X-Men / Smallville)"
+    },
+    {
+        "family_id": "fam_carver",
+        "twin_a_name": "Charlie Carver",
+        "twin_b_name": "Max Carver",
+        "occupation": "Actor (Teen Wolf)"
+    },
+    {
+        "family_id": "fam_madden",
+        "twin_a_name": "Joel Madden",
+        "twin_b_name": "Benji Madden",
+        "occupation": "Musician (Good Charlotte)"
+    },
+    {
+        "family_id": "fam_london",
+        "twin_a_name": "Jason London",
+        "twin_b_name": "Jeremy London",
+        "occupation": "Actor (Dazed and Confused)"
+    },
+    {
+        "family_id": "fam_barber",
+        "twin_a_name": "Ronde Barber",
+        "twin_b_name": "Tiki Barber",
+        "occupation": "NFL Football Player"
+    },
+    {
+        "family_id": "fam_morris",
+        "twin_a_name": "Marcus Morris",
+        "twin_b_name": "Markieff Morris",
+        "occupation": "NBA Basketball Player"
+    },
+    {
+        "family_id": "fam_hennessy",
+        "twin_a_name": "Jill Hennessy",
+        "twin_b_name": "Jacqueline Hennessy",
+        "occupation": "Actress / Journalist"
+    },
+    {
+        "family_id": "fam_goss",
+        "twin_a_name": "Luke Goss",
+        "twin_b_name": "Matt Goss",
+        "occupation": "Musician / Actor (Bros)"
+    },
+    {
+        "family_id": "fam_bryan",
+        "twin_a_name": "Bob Bryan",
+        "twin_b_name": "Mike Bryan",
+        "occupation": "Tennis Champion"
+    }
+]
+
+
+def ensure_directories():
+    os.makedirs(REAL_TWINS_DIR, exist_ok=True)
+    os.makedirs(RAW_IMG_DIR, exist_ok=True)
+    os.makedirs(ALIGNED_IMG_DIR, exist_ok=True)
+
+
+def fetch_image_urls(person_name, max_images=6):
+    """
+    Queries Wikimedia Commons API for Creative Commons / Public Domain images of the person.
+    Requests high-quality scaled thumbnails (800px) for fast transfer and optimal MTCNN face detection.
+    """
+    encoded_name = urllib.parse.quote(person_name)
+    api_url = (
+        f"https://commons.wikimedia.org/w/api.php?action=query&format=json"
+        f"&generator=search&gsrnamespace=6&gsrsearch={encoded_name}"
+        f"&gsrlimit={max_images * 2}&prop=imageinfo&iiprop=url&iiurlwidth=800"
+    )
+    headers = {"User-Agent": "TwinFaceResearchCollector/1.0 (academic; mailto:biometrics_lab@university.edu)"}
+    req = urllib.request.Request(api_url, headers=headers)
+
+    try:
+        time.sleep(0.4)  # Polite rate limiting to avoid HTTP 429
+        with urllib.request.urlopen(req, timeout=12) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        pages = data.get("query", {}).get("pages", {})
+        urls = []
+        for pid, pdata in pages.items():
+            info_list = pdata.get("imageinfo", [])
+            if info_list:
+                info = info_list[0]
+                # Prefer scaled thumbnail (800px) over gigantic raw camera originals
+                img_url = info.get("thumburl") or info.get("url")
+                if img_url and any(ext in img_url.lower() for ext in [".jpg", ".jpeg", ".png"]):
+                    urls.append(img_url)
+        return urls[:max_images]
+    except Exception as e:
+        print(f"    [!] Error querying Wikimedia Commons for {person_name}: {e}")
+        return []
+
+
+def download_and_align_person(person_name, save_folder, aligner, max_faces=4):
+    """
+    Downloads images for person, runs face alignment, and saves canonical faces.
+    Returns list of saved aligned image paths.
+    """
+    os.makedirs(save_folder, exist_ok=True)
+    urls = fetch_image_urls(person_name, max_images=max_faces * 2)
+
+    saved_paths = []
+    headers = {"User-Agent": "TwinFaceResearchCollector/1.0 (academic; mailto:biometrics_lab@university.edu)"}
+
+    for idx, url in enumerate(urls):
+        if len(saved_paths) >= max_faces:
+            break
+        try:
+            time.sleep(0.3)  # Polite spacing between image fetches
+            req = urllib.request.Request(url, headers=headers)
+            with urllib.request.urlopen(req, timeout=12) as resp:
+                img_bytes = resp.read()
+
+            raw_pil = Image.open(urllib.request.io.BytesIO(img_bytes)).convert("RGB")
+
+            # Downsample if unusually massive to accelerate MTCNN landmark detection
+            if max(raw_pil.size) > 1200:
+                raw_pil.thumbnail((1200, 1200), Image.Resampling.LANCZOS)
+
+            # Validate and align face
+            aligned_pil, _ = aligner.align_face(raw_pil, target_size=112)
+            if aligned_pil is not None:
+                filename = f"{len(saved_paths)+1:02d}_aligned.jpg"
+                save_path = os.path.join(save_folder, filename)
+                aligned_pil.save(save_path, quality=95)
+                saved_paths.append(save_path)
+                print(f"    [+] Saved aligned face: {filename}")
+        except Exception as e:
+            continue
+
+    return saved_paths
+
+
+def build_real_twins_dataset(target_pairs_per_person=3):
+    """
+    Downloads, aligns, and builds the benchmark dataset.
+    """
+    ensure_directories()
+    aligner = FaceAligner(device="cpu")
+
+    print("=" * 70)
+    print(" AUTOMATED CELEBRITY IDENTICAL TWINS COLLECTOR")
+    print(f" Targets: {len(CELEBRITY_TWIN_PAIRS)} Families ({len(CELEBRITY_TWIN_PAIRS)*2} Identical Twins)")
+    print("=" * 70)
+
+    dataset_catalog = {}
+
+    for fam in CELEBRITY_TWIN_PAIRS:
+        fam_id = fam["family_id"]
+        t_a = fam["twin_a_name"]
+        t_b = fam["twin_b_name"]
+
+        print(f"\n[*] Processing Family: {fam_id} ({t_a} & {t_b})")
+
+        dir_a = os.path.join(ALIGNED_IMG_DIR, fam_id, "twin_A")
+        dir_b = os.path.join(ALIGNED_IMG_DIR, fam_id, "twin_B")
+
+        # Download and align Twin A
+        print(f"  --> Downloading & Aligning: {t_a}")
+        faces_a = download_and_align_person(t_a, dir_a, aligner, max_faces=target_pairs_per_person)
+
+        # Download and align Twin B
+        print(f"  --> Downloading & Aligning: {t_b}")
+        faces_b = download_and_align_person(t_b, dir_b, aligner, max_faces=target_pairs_per_person)
+
+        if len(faces_a) >= 2 and len(faces_b) >= 2:
+            dataset_catalog[fam_id] = {
+                "twin_A_name": t_a,
+                "twin_B_name": t_b,
+                "twin_A_faces": faces_a,
+                "twin_B_faces": faces_b,
+            }
+            print(f"  [SUCCESS] {fam_id}: {len(faces_a)} photos for {t_a}, {len(faces_b)} photos for {t_b}")
+        else:
+            print(f"  [!] Skipped {fam_id} (insufficient faces collected)")
+
+    print(f"\n[+] Total Valid Twin Families Collected: {len(dataset_catalog)}")
+
+    # ─────────────────────────────────────────────────────────────
+    # GENERATE TRIO-VERIFICATION BENCHMARK PAIRS
+    # ─────────────────────────────────────────────────────────────
+    genuine_pairs = []
+    twin_imposter_pairs = []
+    general_imposter_pairs = []
+
+    family_keys = list(dataset_catalog.keys())
+
+    for fam_id in family_keys:
+        fam = dataset_catalog[fam_id]
+        a_faces = fam["twin_A_faces"]
+        b_faces = fam["twin_B_faces"]
+
+        # 1. Genuine Pairs (label=1, is_twin=0)
+        # Twin A vs Twin A
+        for i in range(len(a_faces)):
+            for j in range(i + 1, len(a_faces)):
+                genuine_pairs.append({
+                    "image1": a_faces[i],
+                    "image2": a_faces[j],
+                    "label": 1,
+                    "is_twin": 0,
+                    "group": "genuine",
+                    "subject": fam["twin_A_name"]
+                })
+        # Twin B vs Twin B
+        for i in range(len(b_faces)):
+            for j in range(i + 1, len(b_faces)):
+                genuine_pairs.append({
+                    "image1": b_faces[i],
+                    "image2": b_faces[j],
+                    "label": 1,
+                    "is_twin": 0,
+                    "group": "genuine",
+                    "subject": fam["twin_B_name"]
+                })
+
+        # 2. Twin Imposter Pairs (label=0, is_twin=1) - Extreme Hard Negative
+        # Twin A vs Twin B
+        for img_a in a_faces:
+            for img_b in b_faces:
+                twin_imposter_pairs.append({
+                    "image1": img_a,
+                    "image2": img_b,
+                    "label": 0,
+                    "is_twin": 1,
+                    "group": "twin_imposter",
+                    "pair_desc": f"{fam['twin_A_name']} vs {fam['twin_B_name']}"
+                })
+
+    # 3. General Imposter Pairs (label=0, is_twin=0) - Unrelated identities
+    for i, fam_id1 in enumerate(family_keys):
+        for j, fam_id2 in enumerate(family_keys):
+            if i < j:
+                f1 = dataset_catalog[fam_id1]
+                f2 = dataset_catalog[fam_id2]
+                general_imposter_pairs.append({
+                    "image1": f1["twin_A_faces"][0],
+                    "image2": f2["twin_A_faces"][0],
+                    "label": 0,
+                    "is_twin": 0,
+                    "group": "general_imposter",
+                    "pair_desc": f"{f1['twin_A_name']} vs {f2['twin_A_name']}"
+                })
+
+    all_pairs = genuine_pairs + twin_imposter_pairs + general_imposter_pairs
+
+    benchmark_data = {
+        "metadata": {
+            "title": "Real Celebrity Identical Twins Trio-Verification Benchmark",
+            "date_created": time.strftime("%Y-%m-%d %H:%M:%S"),
+            "num_families": len(family_keys),
+            "num_genuine_pairs": len(genuine_pairs),
+            "num_twin_imposter_pairs": len(twin_imposter_pairs),
+            "num_general_imposter_pairs": len(general_imposter_pairs),
+            "total_pairs": len(all_pairs)
+        },
+        "pairs": all_pairs
+    }
+
+    with open(PAIRS_JSON_PATH, "w", encoding="utf-8") as f:
+        json.dump(benchmark_data, f, indent=2)
+
+    print("\n" + "=" * 70)
+    print(" REAL TWINS BENCHMARK CREATION COMPLETE")
+    print(f"  [+] Total Pairs:            {len(all_pairs)}")
+    print(f"  [+] Genuine Pairs:          {len(genuine_pairs)}")
+    print(f"  [+] Twin Imposter Pairs:    {len(twin_imposter_pairs)} (Extreme Hard Negative)")
+    print(f"  [+] General Imposter Pairs: {len(general_imposter_pairs)}")
+    print(f"  [+] Benchmark JSON Saved:   {PAIRS_JSON_PATH}")
+    print("=" * 70)
+
+    return benchmark_data
+
+
+if __name__ == "__main__":
+    build_real_twins_dataset()

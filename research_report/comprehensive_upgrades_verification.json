@@ -1,0 +1,35 @@
+{
+  "timestamp": "2026-11-24 22:16:32",
+  "direction_1_patch_zooming_and_3d_mesh": {
+    "alignment_success": true,
+    "patches_extracted": [
+      "periocular",
+      "nasolabial",
+      "jawline"
+    ],
+    "asymmetry_sig1": 1.5455,
+    "epigenetic_discrepancy": 1.0
+  },
+  "direction_2_face_alignment": {
+    "canonical_target_size": "112x112 and 224x224",
+    "method": "5-point similarity Affine Transformation (Umeyama)",
+    "status": "OPERATIONAL"
+  },
+  "direction_3_security_pipeline": {
+    "status": "OPERATIONAL",
+    "stage1_gatekeeper": "Active (FFT + Laplacian + Neural)",
+    "stage2_verification": "Active (MultiCropZoom + 3D Asymmetry)"
+  },
+  "direction_4_architecture_and_loss": {
+    "mobilevit_emb_shape": [
+      2,
+      128
+    ],
+    "multicrop_emb_shape": [
+      2,
+      128
+    ],
+    "twin_loss_value": 0.7711
+  },
+  "total_test_time_sec": 3.56
+}
