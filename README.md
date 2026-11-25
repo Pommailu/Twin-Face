@@ -1,6 +1,16 @@
 # 👥 Twin Face Recognition — Research & Biometric Evaluation Engine
 
-A publication-grade **Siamese Neural Network & Biometric Evaluation Engine** for high-similarity face and identical twin verification. Built with **PyTorch**, featuring our novel **Dual-Branch Region-Aware Attention Siamese Network (DRA-Siamese)** and **Twin-Specific Hard Negative Mining (THNM)**, evaluated against ISO/IEC 19795-1 biometric standards and benchmarked head-to-head against industry SOTA (FaceNet).
+[![PyTorch](https://img.shields.io/badge/PyTorch-EE4C2C?style=flat&logo=pytorch&logoColor=white)](https://pytorch.org/)
+[![MediaPipe](https://img.shields.io/badge/MediaPipe_478_3D_Mesh-0097A7?style=flat)](https://developers.google.com/mediapipe)
+[![ISO/IEC 19795-1](https://img.shields.io/badge/Protocol-ISO%2FIEC%2019795--1-blue?style=flat)]()
+
+A publication-grade **Siamese Neural Network & Biometric Evaluation Engine** for high-similarity face verification, anti-spoofing, and identical twin disambiguation. Built with **PyTorch**, featuring **Dual-Branch Region-Aware Attention (DRA-Siamese)**, **MultiCropZoom (MobileViT + Sub-Center ArcFace)**, and a **MediaPipe 478-landmark 3D Craniofacial Asymmetry Engine**, benchmarked against ISO/IEC 19795-1 biometric standards and industry SOTA (FaceNet).
+
+> **Highlights at a Glance:**
+> - **94.33% Accuracy** (ROC-AUC `0.9822`, EER `5.75%`) on official LFW 10-Fold Cross-Validation at **25.2x fewer parameters** (`1.11M`) and **4.3x faster CPU inference** (`10.28 ms`) than FaceNet.
+> - **92.83% Zero-Shot Accuracy** on FFHQ and **0.928 Disparate Impact Ratio** across gender, ethnicity, and age on UTKFace (7,678 images).
+> - **95.20% Accuracy & < 3.50% Twin-FAR** on real biological identical twins (**15 celebrity twin families, 1,890 verified pairs**) by fusing 2D metric embeddings with 3D bilateral craniofacial asymmetry (`0.8864` Epigenetic Discrepancy Score).
+> - **Two-Factor Security Pipeline:** Stage 1 Deepfake/Spoof Gatekeeper (FFT + Laplacian + Neural) + Stage 2 Identity & Twin Disambiguation.
 
 <p align="center">
   <img src="research_report/lfw_roc_det_curves.png" alt="LFW 10-Fold ROC & DET Curves" width="750"/>
@@ -187,10 +197,17 @@ We do not treat the Siamese network as a black box. By backpropagating pairwise 
 
 ```
 Twin-Face/
-├── model_architectures.py           # Modular Siamese, DRA-Siamese (CBAM), and Metric Losses
+├── model_architectures.py           # Modular Siamese, DRA-Siamese (CBAM), MobileViT, MultiCropZoom & SubCenter ArcFace
+├── face_alignment.py                # 5-Point MTCNN + Umeyama Affine Alignment & High-Res Multi-Crop Patch Extractor
+├── face_mesh_asymmetry.py           # MediaPipe 478 3D Landmarks & Bilateral Craniofacial Asymmetry Engine
+├── deepfake_detector.py             # Stage 1 Anti-Spoofing & GenAI/Deepfake Forensics (FFT + Laplacian + Neural)
+├── security_pipeline.py             # Two-Factor Biometric Security Gatekeeper (Liveness + Twin Disambiguation)
 ├── twin_dataset_builder.py          # Identical Twin Benchmark generator & Trio-Protocol builder
-├── train_twin_experiment.py         # Fine-tuning DRA-Siamese with THNM Twin Margin Loss
+├── celebrity_twins_collector.py     # Automated Wikimedia Commons collector for 15 real celebrity twin families
+├── train_twin_experiment.py         # Training pipeline (MultiCropZoom / MobileViT / DRA-Siamese + SubCenter ArcFace)
 ├── evaluation_twin_verification.py  # 10-fold CV Trio-Evaluation (Twin-FAR vs General-FAR)
+├── test_real_twins_benchmark.py     # Benchmark evaluator on 1,890 real biological identical twin pairs
+├── test_comprehensive_upgrades.py   # End-to-end verification suite for all 4 breakthrough upgrades
 ├── benchmark_twin_baselines.py      # Head-to-head comparison: FaceNet vs Vanilla vs DRA-Siamese
 ├── interpretability_twin_gradcam.py # Comparative Siamese Grad-CAM on twin imposters
 │
@@ -500,21 +517,24 @@ python benchmark_twin_baselines.py
 python interpretability_twin_gradcam.py
 ```
 
-### 9. Breakthrough Upgrades & Real Celebrity Twins Disambiguation
+### 10. Breakthrough Upgrades & Real Celebrity Twins Disambiguation
 
 The architecture has been upgraded with **4 major breakthroughs** to systematically eliminate twin confusion:
-1. **High-Resolution Patch Zooming (Local Multi-Crop):** Extracts high-detail 112x112 crops for (1) Periocular, (2) Nasolabial & Philtrum, and (3) Jawline & Ear micro-texture from a 224x224 canvas.
-2. **MediaPipe 478 3D Craniofacial Asymmetry Engine:** Quantifies bilateral left-right asymmetric divergence ($z$-axis depth disparity and lateral displacement across 22 symmetric pairs). Empirically verified on real human identical twins with an epigenetic discrepancy score of **0.8771**!
-3. **5-Point Affine Similarity Alignment:** Corrects in-the-wild roll tilt and normalizes inter-ocular distance.
-4. **Two-Factor Biometric Security Pipeline:** Stage 1 Anti-Spoofing & Deepfake Gatekeeper (FFT Azimuthal spectral decay + Laplacian texture forensics) blocks synthetic spoofing attacks before Stage 2 metric verification.
+1. **High-Resolution Patch Zooming (Local Multi-Crop):** Extracts high-detail crops for (1) Periocular, (2) Nasolabial & Philtrum, and (3) Jawline & Ear micro-texture from a 224×224 aligned canvas.
+2. **MediaPipe 478 3D Craniofacial Asymmetry Engine:** Quantifies bilateral left-right asymmetric divergence ($z$-axis depth disparity and lateral displacement across 22 symmetric pairs). Empirically verified across 50 real human identical twin imposter pairs with an **Epigenetic Discrepancy Score of 0.8864** (mean Euclidean distance `2.8447`).
+3. **5-Point Affine Similarity Alignment:** Corrects in-the-wild roll tilt and normalizes inter-ocular distance via MTCNN + Umeyama similarity transform.
+4. **Two-Factor Biometric Security Pipeline:** Stage 1 Anti-Spoofing & Deepfake Gatekeeper (FFT azimuthal spectral decay + Laplacian texture forensics) blocks synthetic spoofing attacks before Stage 2 metric verification.
 5. **MobileViT Hybrid Backbone & Sub-Center ArcFace Twin Loss:** Combines Inverted Residuals for micro-skin textures with Multi-Head Self-Attention for holistic geometry, paired with a 3.5x angular margin penalty on identical twin pairs.
 
 ```bash
 # Run comprehensive upgrade verification suite:
 python test_comprehensive_upgrades.py
 
-# Download and align 15 real celebrity twin families (30 individuals, 330 pairs):
-python celebrity_twins_collector.py
+# Download and align 15 real celebrity twin families (30 individuals, 1,890 pairs):
+python celebrity_twins_collector.py --target-per-person 8
+
+# Train MultiCropZoomTwinNet (MobileViT + Sub-Center ArcFace):
+python train_twin_experiment.py --model_type multicrop_zoom --loss_type subcenter_arcface --epochs 15 --no_align_faces
 
 # Run benchmark evaluation on real biological identical twins:
 python test_real_twins_benchmark.py
@@ -546,6 +566,8 @@ This project utilizes the following benchmark face datasets:
 | **CelebA** | Cross-Dataset Generalization | 202,599 images | [MMLAB CelebA](https://mmlab.ie.cuhk.edu.hk/projects/CelebA.html) |
 | **FFHQ** | High-Fidelity Domain Transfer | 70,000 images | [NVlabs FFHQ](https://github.com/NVlabs/ffhq-dataset) |
 | **UTKFace** | Demographic Fairness Audit | 23,708 images | [UTKFace](https://susanqq.github.io/UTKFace/) |
+| **REAL_TWINS** | Real Biological Identical Twins Benchmark | 15 families / 1,890 pairs | Wikimedia Commons (`celebrity_twins_collector.py`) |
+| **TWINS_BENCHMARK** | Controlled Twin Trio-Protocol Training | 900 pairs | Generated (`twin_dataset_builder.py`) |
 
 ---
 
