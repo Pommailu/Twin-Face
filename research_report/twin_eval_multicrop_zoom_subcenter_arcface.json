@@ -1,0 +1,14 @@
+{
+  "overall_accuracy_mean": 66.44444444444446,
+  "overall_accuracy_std": 5.438772555786853,
+  "calibrated_threshold": 0.9,
+  "genuine_accept_rate": 70.66666666666667,
+  "twin_far": 63.33333333333333,
+  "general_far": 8.0,
+  "d_prime_genuine_vs_twin": 0.1567901223897934,
+  "d_prime_genuine_vs_general": 1.8641536235809326,
+  "eer_overall": 37.583333333333336,
+  "eer_twin_specific": 48.833333333333336,
+  "tar_at_far_0_1": 0.6666666666666667,
+  "tar_at_far_1_0": 1.6666666666666667
+}

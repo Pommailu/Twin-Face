@@ -133,11 +133,23 @@ def run_real_twins_evaluation():
     # 1. Evaluate Vanilla Siamese Baseline
     print("\n[1/3] Evaluating Baseline Vanilla Siamese (MobileNetV3)...")
     vanilla_model = ModularSiameseNetwork(backbone_name="mobilenet_v3_small", embedding_dim=128).to(device)
+    vanilla_ckpt = os.path.join(SCRIPT_DIR, "models", "twin_face_model.pth")
+    if os.path.exists(vanilla_ckpt):
+        ckpt = torch.load(vanilla_ckpt, map_location=device, weights_only=False)
+        vanilla_model.load_state_dict(ckpt.get("model_state_dict", ckpt))
+        print(f"  [+] Loaded Vanilla Siamese weights from {vanilla_ckpt}")
     vanilla_res = evaluate_model_on_real_twins(vanilla_model, device, pairs)
 
     # 2. Evaluate Proposed MultiCropZoomTwinNet (MobileViT)
     print("\n[2/3] Evaluating Proposed MultiCropZoomTwinNet (MobileViT + Local Patch Zooming)...")
     multicrop_model = MultiCropZoomTwinNet(backbone_name="mobilevit", embedding_dim=128).to(device)
+    multicrop_ckpt = os.path.join(SCRIPT_DIR, "models", "multicrop_zoom_subcenter_arcface_trained.pth")
+    if os.path.exists(multicrop_ckpt):
+        ckpt = torch.load(multicrop_ckpt, map_location=device, weights_only=False)
+        multicrop_model.load_state_dict(ckpt.get("model_state_dict", ckpt))
+        print(f"  [+] Loaded Trained MultiCropZoom weights from {multicrop_ckpt}")
+    else:
+        print("  [!] Warning: Trained checkpoint not found, evaluating untrained MultiCropZoomTwinNet.")
     multicrop_res = evaluate_model_on_real_twins(multicrop_model, device, pairs)
 
     # 3. Evaluate 3D Craniofacial Asymmetry on Real Twins
@@ -147,7 +159,7 @@ def run_real_twins_evaluation():
 
     asym_distances = []
     asym_discrepancies = []
-    for item in twin_imposter_pairs[:10]:
+    for item in twin_imposter_pairs[:50]:
         img1 = Image.open(item["image1"]).convert("RGB")
         img2 = Image.open(item["image2"]).convert("RGB")
         cmp_res = mesh_analyzer.compare_twin_asymmetry(img1, img2)

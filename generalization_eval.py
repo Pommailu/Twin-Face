@@ -24,6 +24,7 @@ import matplotlib.pyplot as plt
 from sklearn.metrics import roc_curve, auc, roc_auc_score
 
 from model_architectures import ModularSiameseNetwork, get_eval_transforms, load_model_checkpoint
+from face_alignment import FaceAligner
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 BASE_DATA_DIR = os.path.join(SCRIPT_DIR, "datasets")
@@ -145,9 +146,10 @@ def get_or_create_ffhq_pairs(n_pairs=6000, cache_file=None):
 
 
 @torch.no_grad()
-def evaluate_dataset_pairs(model, pairs, device, dataset_name="CelebA", batch_size=64, img_size=112):
+def evaluate_dataset_pairs(model, pairs, device, dataset_name="CelebA", batch_size=64, img_size=112, aligner=None):
     """
     Evaluates model on given pair list, applying mild multi-view shift on identical positive images if needed.
+    Optionally applies 5-point affine face alignment with an in-memory path cache.
     """
     from torchvision import transforms
     base_transform = get_eval_transforms(img_size=img_size)
@@ -159,6 +161,17 @@ def evaluate_dataset_pairs(model, pairs, device, dataset_name="CelebA", batch_si
         transforms.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225]),
     ])
 
+    aligned_cache = {}
+
+    def load_and_maybe_align(path):
+        if aligner is None:
+            return Image.open(path).convert("RGB")
+        if path not in aligned_cache:
+            raw_img = Image.open(path).convert("RGB")
+            aligned_img, _ = aligner.align_face(raw_img, target_size=img_size)
+            aligned_cache[path] = aligned_img if aligned_img is not None else raw_img
+        return aligned_cache[path]
+
     scores = []
     labels = []
 
@@ -167,8 +180,8 @@ def evaluate_dataset_pairs(model, pairs, device, dataset_name="CelebA", batch_si
         t1_list, t2_list = [], []
 
         for p1, p2, lbl in batch:
-            img1 = Image.open(p1).convert("RGB")
-            img2 = Image.open(p2).convert("RGB")
+            img1 = load_and_maybe_align(p1)
+            img2 = load_and_maybe_align(p2)
 
             t1 = base_transform(img1)
             # If positive pair is same image file (e.g. FFHQ intra-subject), apply perspective shift to second
@@ -246,7 +259,7 @@ def evaluate_dataset_pairs(model, pairs, device, dataset_name="CelebA", batch_si
     return metrics, scores, labels
 
 
-def run_cross_dataset_generalization(model, device, output_dir=OUTPUT_DIR):
+def run_cross_dataset_generalization(model, device, output_dir=OUTPUT_DIR, align_celeba=False):
     """
     Executes cross-dataset evaluation across LFW, CelebA, and FFHQ.
     """
@@ -283,10 +296,12 @@ def run_cross_dataset_generalization(model, device, output_dir=OUTPUT_DIR):
         }
 
     # Evaluate on CelebA
-    print("\n[1/2] Evaluating on CelebA (6,000 pairs)...")
+    print(f"\n[1/2] Evaluating on CelebA (6,000 pairs, align_celeba={align_celeba})...")
     celeba_pairs = get_or_create_celeba_pairs(n_pairs=6000)
+    celeba_aligner = FaceAligner(device=device) if align_celeba else None
+    celeba_name = "CelebA (5-Pt Aligned)" if align_celeba else "CelebA (Cross-Domain)"
     celeba_metrics, celeba_scores, celeba_labels = evaluate_dataset_pairs(
-        model, celeba_pairs, device, dataset_name="CelebA (Cross-Domain)"
+        model, celeba_pairs, device, dataset_name=celeba_name, aligner=celeba_aligner
     )
 
     # Evaluate on FFHQ
@@ -389,6 +404,11 @@ def plot_generalization_comparison(lfw, celeba, ffhq, c_scores, c_labels, f_scor
 
 
 if __name__ == "__main__":
+    import argparse
+    parser = argparse.ArgumentParser(description="Cross-Dataset Generalization Evaluation")
+    parser.add_argument("--align-celeba", action="store_true", help="Apply 5-point affine alignment to CelebA faces")
+    args = parser.parse_args()
+
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     print(f"Running Cross-Dataset Generalization on {device}...")
 
@@ -400,4 +420,4 @@ if __name__ == "__main__":
     print(f"Loading trained weights from {model_path}...")
     model = load_model_checkpoint(model, model_path, device)
 
-    run_cross_dataset_generalization(model, device)
+    run_cross_dataset_generalization(model, device, align_celeba=args.align_celeba)

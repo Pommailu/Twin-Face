@@ -183,7 +183,8 @@ if __name__ == "__main__":
     parser.add_argument("--epochs", type=int, default=8, help="Number of epochs")
     parser.add_argument("--lr", type=float, default=2e-4, help="Learning rate")
     parser.add_argument("--batch_size", type=int, default=16, help="Batch size")
-    parser.add_argument("--align_faces", action="store_true", default=True, help="Apply 5-point affine alignment")
+    parser.add_argument("--align_faces", action="store_true", default=False, help="Apply 5-point affine alignment on the fly")
+    parser.add_argument("--no_align_faces", dest="align_faces", action="store_false", help="Skip on-the-fly alignment (use for pre-aligned datasets)")
     args = parser.parse_args()
 
     train_twin_model(

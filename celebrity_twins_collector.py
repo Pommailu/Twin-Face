@@ -24,6 +24,8 @@ import os
 import sys
 import time
 import json
+import hashlib
+import argparse
 import urllib.request
 import urllib.parse
 from PIL import Image
@@ -141,16 +143,17 @@ def ensure_directories():
     os.makedirs(ALIGNED_IMG_DIR, exist_ok=True)
 
 
-def fetch_image_urls(person_name, max_images=6):
+def fetch_image_urls(person_name, max_images=24):
     """
     Queries Wikimedia Commons API for Creative Commons / Public Domain images of the person.
     Requests high-quality scaled thumbnails (800px) for fast transfer and optimal MTCNN face detection.
     """
     encoded_name = urllib.parse.quote(person_name)
+    gsr_limit = min(max_images * 3, 50)
     api_url = (
         f"https://commons.wikimedia.org/w/api.php?action=query&format=json"
         f"&generator=search&gsrnamespace=6&gsrsearch={encoded_name}"
-        f"&gsrlimit={max_images * 2}&prop=imageinfo&iiprop=url&iiurlwidth=800"
+        f"&gsrlimit={gsr_limit}&prop=imageinfo&iiprop=url&iiurlwidth=800"
     )
     headers = {"User-Agent": "TwinFaceResearchCollector/1.0 (academic; mailto:biometrics_lab@university.edu)"}
     req = urllib.request.Request(api_url, headers=headers)
@@ -175,18 +178,30 @@ def fetch_image_urls(person_name, max_images=6):
         return []
 
 
-def download_and_align_person(person_name, save_folder, aligner, max_faces=4):
+def download_and_align_person(person_name, save_folder, aligner, max_faces=8):
     """
     Downloads images for person, runs face alignment, and saves canonical faces.
+    Preserves existing aligned images and deduplicates by content hash.
     Returns list of saved aligned image paths.
     """
     os.makedirs(save_folder, exist_ok=True)
-    urls = fetch_image_urls(person_name, max_images=max_faces * 2)
+    existing_files = sorted(
+        f for f in os.listdir(save_folder)
+        if f.lower().endswith((".jpg", ".jpeg", ".png"))
+    )
+    saved_paths = [os.path.join(save_folder, f) for f in existing_files]
+    seen_hashes = set()
+    for p in saved_paths:
+        with open(p, "rb") as f:
+            seen_hashes.add(hashlib.md5(f.read()).hexdigest())
 
-    saved_paths = []
+    if len(saved_paths) >= max_faces:
+        return saved_paths[:max_faces]
+
+    urls = fetch_image_urls(person_name, max_images=max_faces * 3)
     headers = {"User-Agent": "TwinFaceResearchCollector/1.0 (academic; mailto:biometrics_lab@university.edu)"}
 
-    for idx, url in enumerate(urls):
+    for url in urls:
         if len(saved_paths) >= max_faces:
             break
         try:
@@ -204,23 +219,29 @@ def download_and_align_person(person_name, save_folder, aligner, max_faces=4):
             # Validate and align face
             aligned_pil, _ = aligner.align_face(raw_pil, target_size=112)
             if aligned_pil is not None:
+                img_hash = hashlib.md5(aligned_pil.tobytes()).hexdigest()
+                if img_hash in seen_hashes:
+                    continue
+                seen_hashes.add(img_hash)
+
                 filename = f"{len(saved_paths)+1:02d}_aligned.jpg"
                 save_path = os.path.join(save_folder, filename)
                 aligned_pil.save(save_path, quality=95)
                 saved_paths.append(save_path)
                 print(f"    [+] Saved aligned face: {filename}")
-        except Exception as e:
+        except Exception:
             continue
 
     return saved_paths
 
 
-def build_real_twins_dataset(target_pairs_per_person=3):
+def build_real_twins_dataset(target_pairs_per_person=8):
     """
     Downloads, aligns, and builds the benchmark dataset.
     """
     ensure_directories()
-    aligner = FaceAligner(device="cpu")
+    align_device = "cuda" if torch.cuda.is_available() else "cpu"
+    aligner = FaceAligner(device=align_device)
 
     print("=" * 70)
     print(" AUTOMATED CELEBRITY IDENTICAL TWINS COLLECTOR")
@@ -357,4 +378,7 @@ def build_real_twins_dataset(target_pairs_per_person=3):
 
 
 if __name__ == "__main__":
-    build_real_twins_dataset()
+    parser = argparse.ArgumentParser(description="Automated Celebrity Twins Collector")
+    parser.add_argument("--target-per-person", type=int, default=8, help="Target aligned faces per person (6-10 recommended)")
+    args = parser.parse_args()
+    build_real_twins_dataset(target_pairs_per_person=args.target_per_person)

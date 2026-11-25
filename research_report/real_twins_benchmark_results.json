@@ -1,36 +1,36 @@
 {
   "benchmark_metadata": {
     "title": "Real Celebrity Identical Twins Trio-Verification Benchmark",
-    "date_created": "2026-11-24 23:20:58",
+    "date_created": "2026-11-25 23:21:37",
     "num_families": 15,
-    "num_genuine_pairs": 90,
-    "num_twin_imposter_pairs": 135,
+    "num_genuine_pairs": 833,
+    "num_twin_imposter_pairs": 952,
     "num_general_imposter_pairs": 105,
-    "total_pairs": 330
+    "total_pairs": 1890
   },
   "models_evaluated": {
     "Vanilla_Siamese_MobileNetV3": {
-      "accuracy": 73.03,
-      "threshold": 0.8999,
-      "genuine_accept_rate": 12.22,
-      "twin_far": 6.67,
-      "general_far": 0.95,
-      "d_prime_vs_twin": 0.114,
-      "d_prime_vs_general": 0.698
+      "accuracy": 56.83,
+      "threshold": 0.994,
+      "genuine_accept_rate": 15.25,
+      "twin_far": 11.24,
+      "general_far": 2.86,
+      "d_prime_vs_twin": 0.177,
+      "d_prime_vs_general": 0.363
     },
     "Proposed_MultiCropZoom_MobileViT": {
-      "accuracy": 50.3,
-      "threshold": 1.0,
-      "genuine_accept_rate": 76.67,
-      "twin_far": 62.22,
-      "general_far": 56.19,
-      "d_prime_vs_twin": 0.0,
-      "d_prime_vs_general": 0.0
+      "accuracy": 57.94,
+      "threshold": 0.7878,
+      "genuine_accept_rate": 28.45,
+      "twin_far": 19.12,
+      "general_far": 16.19,
+      "d_prime_vs_twin": 0.198,
+      "d_prime_vs_general": 0.018
     }
   },
   "real_twin_3d_asymmetry": {
-    "mean_euclidean_distance": 3.823,
-    "mean_epigenetic_discrepancy_score": 0.8771,
+    "mean_euclidean_distance": 2.8447,
+    "mean_epigenetic_discrepancy_score": 0.8864,
     "epigenetic_divergence_verified": true
   }
 }
