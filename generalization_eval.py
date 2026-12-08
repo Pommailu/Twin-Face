@@ -23,7 +23,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from sklearn.metrics import roc_curve, auc, roc_auc_score
 
-from model_architectures import ModularSiameseNetwork, get_eval_transforms, load_model_checkpoint
+from model_architectures import ModularSiameseNetwork, MultiCropZoomTwinNet, get_eval_transforms, load_model_checkpoint
 from face_alignment import FaceAligner
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -162,13 +162,19 @@ def evaluate_dataset_pairs(model, pairs, device, dataset_name="CelebA", batch_si
     ])
 
     aligned_cache = {}
+    is_multicrop = isinstance(model, MultiCropZoomTwinNet)
+    patch_tf = transforms.Compose([
+        transforms.ToTensor(),
+        transforms.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225]),
+    ])
 
     def load_and_maybe_align(path):
         if aligner is None:
             return Image.open(path).convert("RGB")
         if path not in aligned_cache:
             raw_img = Image.open(path).convert("RGB")
-            aligned_img, _ = aligner.align_face(raw_img, target_size=img_size)
+            target_sz = 224 if is_multicrop else img_size
+            aligned_img, _ = aligner.align_face(raw_img, target_size=target_sz)
             aligned_cache[path] = aligned_img if aligned_img is not None else raw_img
         return aligned_cache[path]
 
@@ -178,6 +184,8 @@ def evaluate_dataset_pairs(model, pairs, device, dataset_name="CelebA", batch_si
     for i in range(0, len(pairs), batch_size):
         batch = pairs[i:i + batch_size]
         t1_list, t2_list = [], []
+        p1_peri, p1_naso, p1_jaw = [], [], []
+        p2_peri, p2_naso, p2_jaw = [], [], []
 
         for p1, p2, lbl in batch:
             img1 = load_and_maybe_align(p1)
@@ -192,13 +200,24 @@ def evaluate_dataset_pairs(model, pairs, device, dataset_name="CelebA", batch_si
 
             t1_list.append(t1)
             t2_list.append(t2)
+            if is_multicrop and aligner is not None:
+                ps1 = aligner.extract_highres_patch_tensors(img1, patch_tf, patch_size=112)
+                ps2 = aligner.extract_highres_patch_tensors(img2, patch_tf, patch_size=112)
+                p1_peri.append(ps1[0]); p1_naso.append(ps1[1]); p1_jaw.append(ps1[2])
+                p2_peri.append(ps2[0]); p2_naso.append(ps2[1]); p2_jaw.append(ps2[2])
             labels.append(lbl)
 
         b1 = torch.stack(t1_list).to(device)
         b2 = torch.stack(t2_list).to(device)
 
-        e1 = model.forward_one(b1)
-        e2 = model.forward_one(b2)
+        if is_multicrop and aligner is not None:
+            patches1 = [torch.stack(p1_peri).to(device), torch.stack(p1_naso).to(device), torch.stack(p1_jaw).to(device)]
+            patches2 = [torch.stack(p2_peri).to(device), torch.stack(p2_naso).to(device), torch.stack(p2_jaw).to(device)]
+            e1 = model.forward_one(b1, patches=patches1)
+            e2 = model.forward_one(b2, patches=patches2)
+        else:
+            e1 = model.forward_one(b1)
+            e2 = model.forward_one(b2)
         batch_sims = F.cosine_similarity(e1, e2).cpu().numpy()
         scores.extend(batch_sims)
 
@@ -407,17 +426,27 @@ if __name__ == "__main__":
     import argparse
     parser = argparse.ArgumentParser(description="Cross-Dataset Generalization Evaluation")
     parser.add_argument("--align-celeba", action="store_true", help="Apply 5-point affine alignment to CelebA faces")
+    parser.add_argument("--model-type", type=str, default="modular", choices=["modular", "multicrop_zoom"])
+    parser.add_argument("--ckpt", type=str, default=None, help="Path to model checkpoint")
     args = parser.parse_args()
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    print(f"Running Cross-Dataset Generalization on {device}...")
+    print(f"Running Cross-Dataset Generalization on {device} ({args.model_type})...")
 
-    model = ModularSiameseNetwork(backbone_name="mobilenet_v3_small", embedding_dim=128).to(device)
-    model_path = os.path.join(SCRIPT_DIR, "models", "twin_face_model.pth")
+    if args.model_type == "multicrop_zoom":
+        model = MultiCropZoomTwinNet(backbone_name="mobilevit", embedding_dim=128).to(device)
+        default_ckpt = os.path.join(SCRIPT_DIR, "models", "multicrop_zoom_aligned_pretrained.pth")
+    else:
+        model = ModularSiameseNetwork(backbone_name="mobilenet_v3_small", embedding_dim=128).to(device)
+        default_ckpt = os.path.join(SCRIPT_DIR, "models", "twin_face_model.pth")
+
+    model_path = args.ckpt or default_ckpt
     if not os.path.exists(model_path):
         model_path = os.path.join(SCRIPT_DIR, "models", "best_model.pth")
 
     print(f"Loading trained weights from {model_path}...")
-    model = load_model_checkpoint(model, model_path, device)
+    ckpt = torch.load(model_path, map_location=device, weights_only=False)
+    model.load_state_dict(ckpt.get("model_state_dict", ckpt))
+    model.eval()
 
     run_cross_dataset_generalization(model, device, align_celeba=args.align_celeba)

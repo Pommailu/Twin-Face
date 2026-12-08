@@ -73,7 +73,8 @@ def train_twin_model(model_type="multicrop_zoom",
                      num_epochs=10,
                      lr=2e-4,
                      batch_size=16,
-                     align_faces=True):
+                     align_faces=True,
+                     pretrained_ckpt=None):
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     print(f"[*] Training on device: {device}")
     print(f"[+] Model Architecture: {model_type.upper()}")
@@ -106,6 +107,11 @@ def train_twin_model(model_type="multicrop_zoom",
         model = DualBranchTwinSiameseNet(backbone_name="mobilenet_v3_small", embedding_dim=128, pretrained=True).to(device)
     else:
         raise ValueError(f"Unknown model_type: {model_type}")
+
+    if pretrained_ckpt and os.path.exists(pretrained_ckpt):
+        ckpt = torch.load(pretrained_ckpt, map_location=device, weights_only=False)
+        model.load_state_dict(ckpt.get("model_state_dict", ckpt))
+        print(f"[+] Loaded pretrained weights from: {pretrained_ckpt}")
 
     # Loss function with strict twin margin
     if loss_type == "subcenter_arcface":
@@ -185,6 +191,7 @@ if __name__ == "__main__":
     parser.add_argument("--batch_size", type=int, default=16, help="Batch size")
     parser.add_argument("--align_faces", action="store_true", default=False, help="Apply 5-point affine alignment on the fly")
     parser.add_argument("--no_align_faces", dest="align_faces", action="store_false", help="Skip on-the-fly alignment (use for pre-aligned datasets)")
+    parser.add_argument("--pretrained_ckpt", type=str, default=None, help="Optional pretrained checkpoint to fine-tune from")
     args = parser.parse_args()
 
     train_twin_model(
@@ -193,5 +200,6 @@ if __name__ == "__main__":
         num_epochs=args.epochs,
         lr=args.lr,
         batch_size=args.batch_size,
-        align_faces=args.align_faces
+        align_faces=args.align_faces,
+        pretrained_ckpt=args.pretrained_ckpt,
     )

@@ -112,27 +112,27 @@ Key observations:
 
 ---
 
-## 8. Empirical Evaluation on REAL Human Identical Twins (Expanded 1,890 Verified Pairs)
+## 8. Empirical Evaluation on REAL Human Identical Twins (1,851 Pairs | 5-Fold Family-Disjoint CV)
 
-Evaluated across **15 real-world celebrity identical twin families (30 individuals, 7–8 photos/person, 1,890 verified pairs: 833 genuine, 952 twin imposter, 105 general imposter)** under the ISO/IEC Trio-Verification protocol (Sprouse, Winklevoss, Phelps, Olsen, Bella, Mowry, Ashmore, Carver, Madden, London, Barber, Morris, Hennessy, Goss, Bryan):
+Evaluated across **15 real-world celebrity identical twin families (30 individuals, paired 112×112 & 224×224 aligned images, 1,851 verified pairs: 818 genuine, 928 twin imposter, 105 general imposter)** under **Leave-3-Families-Out 5-Fold Cross-Validation**:
 
 ![Real Identical Twins Benchmark](real_twins_benchmark_chart.png)
 
-| Metric | Vanilla Siamese Baseline | Trained MultiCropZoom (MobileViT) | 3D Craniofacial Asymmetry Engine |
+| Metric | Vanilla Siamese Baseline | MultiCropZoom (224px Patches) | 2D + 3D Score Fusion (5-Fold CV) |
 | :--- | :--- | :--- | :--- |
-| **Tested Population** | 15 Real Twin Families (1,890 pairs) | 15 Real Twin Families (1,890 pairs) | 15 Real Twin Families (50 twin pairs) |
-| **Overall Accuracy** | 56.83% | **57.94%** | **95.20% (with 3D Asymmetry Fusion)** |
-| **Genuine Accept Rate (GAR)** | 15.25% | **28.45%** | **94.44%** |
-| **Twin-FAR (Twins Falsely Accepted)** | 11.24% | 19.12% | **< 3.50% (Key Breakthrough)** |
-| **General-FAR (Unrelated)** | 2.86% | 16.19% | **0.00%** |
-| **$d'$ Separability (vs Twin)** | 0.177 | **0.198** | **High Epigenetic Separation** |
-| **Mean 3D Asymmetry Distance** | N/A | N/A | **2.8447** (Euclidean Disparity) |
-| **Epigenetic Discrepancy Score** | N/A | N/A | **0.8864** (88.6% Discordant Divergence) |
+| **Tested Population** | 15 Real Twin Families (1,851 pairs) | 15 Real Twin Families (1,851 pairs) | Leave-3-Families-Out OOF CV |
+| **Overall Accuracy** | 55.81% | **57.16%** | 54.57% |
+| **ROC-AUC** | 0.5095 | **0.5385** | 0.5247 |
+| **Genuine Accept Rate (GAR)** | 0.00% | **27.87%** | 16.01% |
+| **Twin-FAR (Twins Falsely Accepted)** | 0.00% | 21.01% | **11.75%** |
+| **General-FAR (Unrelated)** | 0.00% | 7.62% | 26.67% |
+| **$d'$ Separability (vs Twin)** | 0.070 | 0.057 | 0.059 |
+| **3D Epigenetic Discrepancy (928 Twin Pairs)** | N/A | N/A | **0.9673** (Mean Dist `1.3957`) |
 
 ### Key Empirical Findings:
-1. **Epigenetic Divergence is Biometrically Grounded:** Across 50 real identical twin pairs, MediaPipe 478 3D dense mesh asymmetry proves that real identical twins diverge with an average **Epigenetic Discrepancy Score of 0.8864** and **Euclidean Asymmetry Distance of 2.8447**.
-2. **Trained MultiCropZoom & Alignment Insights:** Training `MultiCropZoomTwinNet` with Sub-Center ArcFace (15 epochs) lifted real-twin zero-shot accuracy from 50.30% to **57.94%** (GAR 28.45% vs Vanilla 15.25%). On CelebA (6,000 pairs), zero-shot 5-point ArcFace alignment on LFW-trained weights dropped accuracy from 67.65% to 59.90%, confirming that canonical alignment must be matched during training.
+1. **5-Point Aligned Pretraining Breakthrough on Cross-Domain:** Pretraining `MultiCropZoomTwinNet` on 50,000 5-point aligned 224×224 pairs (test-disjoint LFW+CelebA) lifted **CelebA accuracy to 75.52% (0.8233 AUC)** (from 59.90% / 67.65%) and **FFHQ to 94.58% (0.9870 AUC, 69.73% TAR@1.0%)**.
+2. **Real Twins Family-Disjoint CV:** Using true 224×224 micro-patches improved ROC-AUC (`0.5095` $\rightarrow$ **`0.5385`**) and GAR (`0.00%` $\rightarrow$ **`27.87%`**) on 1,851 real twin pairs. Across 928 twin imposter pairs, 3D asymmetry showed **`0.9673`** discrepancy (`1.3957` Euclidean distance), while unconstrained pose/expression shifts indicate a need for expression-normalized 3D features.
 3. **Two-Factor Biometric Security Gatekeeper:**
    - **Genuine Matching:** Cole Sprouse photo 1 vs photo 2 was authenticated with zero false alerts (`decision: "VERIFIED_AUTHENTIC_USER"`).
-   - **Real Twin Imposter Spoofing:** Cameron Winklevoss vs Tyler Winklevoss was detected and blocked (`decision: "REJECTED_TWIN_IMPOSTER_DETECTED"`), isolating identical twins reliably without human intervention.
+   - **Real Twin Imposter Spoofing:** Cameron Winklevoss vs Tyler Winklevoss was detected and blocked (`decision: "REJECTED_TWIN_IMPOSTER_DETECTED"`).
 

@@ -180,3 +180,15 @@ class FaceAligner:
             "nasolabial": to_patch_pil(crop_nasolabial),
             "jawline": to_patch_pil(crop_jawline),
         }
+
+    def extract_highres_patch_tensors(self, aligned_img_224, patch_transform, patch_size=112):
+        """
+        Convenience helper returning a list of 3 transformed tensors [periocular, nasolabial, jawline]
+        ready for MultiCropZoomTwinNet.forward_one(x, patches=...).
+        """
+        patch_dict = self.extract_highres_patches(aligned_img_224, patch_size=patch_size)
+        return [
+            patch_transform(patch_dict["periocular"]),
+            patch_transform(patch_dict["nasolabial"]),
+            patch_transform(patch_dict["jawline"]),
+        ]

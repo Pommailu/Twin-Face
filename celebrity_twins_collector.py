@@ -40,6 +40,7 @@ BASE_DIR = os.path.join(SCRIPT_DIR, "datasets")
 REAL_TWINS_DIR = os.path.join(BASE_DIR, "REAL_TWINS")
 RAW_IMG_DIR = os.path.join(REAL_TWINS_DIR, "raw")
 ALIGNED_IMG_DIR = os.path.join(REAL_TWINS_DIR, "aligned")
+ALIGNED_224_DIR = os.path.join(REAL_TWINS_DIR, "aligned_224")
 PAIRS_JSON_PATH = os.path.join(REAL_TWINS_DIR, "real_twins_verification_pairs.json")
 
 # 15 Curated Identical Twin Celebrity Pairs (Monozygotic Twins)
@@ -141,6 +142,7 @@ def ensure_directories():
     os.makedirs(REAL_TWINS_DIR, exist_ok=True)
     os.makedirs(RAW_IMG_DIR, exist_ok=True)
     os.makedirs(ALIGNED_IMG_DIR, exist_ok=True)
+    os.makedirs(ALIGNED_224_DIR, exist_ok=True)
 
 
 def fetch_image_urls(person_name, max_images=24):
@@ -178,25 +180,39 @@ def fetch_image_urls(person_name, max_images=24):
         return []
 
 
-def download_and_align_person(person_name, save_folder, aligner, max_faces=8):
+def download_and_align_person(person_name, save_folder, save_folder_224, aligner, max_faces=8):
     """
-    Downloads images for person, runs face alignment, and saves canonical faces.
-    Preserves existing aligned images and deduplicates by content hash.
-    Returns list of saved aligned image paths.
+    Downloads images for person, runs 5-point face alignment at both 112x112 and 224x224,
+    and saves canonical faces. Preserves existing paired 112+224 images and deduplicates by content hash.
+    Returns tuple (saved_paths_112, saved_paths_224).
     """
     os.makedirs(save_folder, exist_ok=True)
+    os.makedirs(save_folder_224, exist_ok=True)
     existing_files = sorted(
         f for f in os.listdir(save_folder)
         if f.lower().endswith((".jpg", ".jpeg", ".png"))
     )
-    saved_paths = [os.path.join(save_folder, f) for f in existing_files]
-    seen_hashes = set()
-    for p in saved_paths:
-        with open(p, "rb") as f:
-            seen_hashes.add(hashlib.md5(f.read()).hexdigest())
+    existing_224 = sorted(
+        f for f in os.listdir(save_folder_224)
+        if f.lower().endswith((".jpg", ".jpeg", ".png"))
+    )
 
-    if len(saved_paths) >= max_faces:
-        return saved_paths[:max_faces]
+    # Keep only if BOTH 112 and 224 exist in matching count; otherwise re-sync cleanly
+    if len(existing_files) >= max_faces and len(existing_224) >= len(existing_files):
+        return (
+            [os.path.join(save_folder, f) for f in existing_files[:max_faces]],
+            [os.path.join(save_folder_224, f) for f in existing_224[:max_faces]],
+        )
+
+    saved_paths = []
+    saved_paths_224 = []
+    seen_hashes = set()
+    if len(existing_files) == len(existing_224) and len(existing_files) > 0:
+        saved_paths = [os.path.join(save_folder, f) for f in existing_files]
+        saved_paths_224 = [os.path.join(save_folder_224, f) for f in existing_224]
+        for p in saved_paths:
+            with open(p, "rb") as f:
+                seen_hashes.add(hashlib.md5(f.read()).hexdigest())
 
     urls = fetch_image_urls(person_name, max_images=max_faces * 3)
     headers = {"User-Agent": "TwinFaceResearchCollector/1.0 (academic; mailto:biometrics_lab@university.edu)"}
@@ -216,23 +232,27 @@ def download_and_align_person(person_name, save_folder, aligner, max_faces=8):
             if max(raw_pil.size) > 1200:
                 raw_pil.thumbnail((1200, 1200), Image.Resampling.LANCZOS)
 
-            # Validate and align face
-            aligned_pil, _ = aligner.align_face(raw_pil, target_size=112)
-            if aligned_pil is not None:
-                img_hash = hashlib.md5(aligned_pil.tobytes()).hexdigest()
+            # Validate and align face at both 224x224 (for high-res patches) and 112x112
+            aligned_224, _ = aligner.align_face(raw_pil, target_size=224)
+            aligned_112 = aligned_224.resize((112, 112), Image.Resampling.LANCZOS) if aligned_224 is not None else None
+            if aligned_112 is not None and aligned_224 is not None:
+                img_hash = hashlib.md5(aligned_112.tobytes()).hexdigest()
                 if img_hash in seen_hashes:
                     continue
                 seen_hashes.add(img_hash)
 
-                filename = f"{len(saved_paths)+1:02d}_aligned.jpg"
-                save_path = os.path.join(save_folder, filename)
-                aligned_pil.save(save_path, quality=95)
+                idx_num = len(saved_paths) + 1
+                save_path = os.path.join(save_folder, f"{idx_num:02d}_aligned.jpg")
+                save_path_224 = os.path.join(save_folder_224, f"{idx_num:02d}_aligned_224.jpg")
+                aligned_112.save(save_path, quality=95)
+                aligned_224.save(save_path_224, quality=95)
                 saved_paths.append(save_path)
-                print(f"    [+] Saved aligned face: {filename}")
+                saved_paths_224.append(save_path_224)
+                print(f"    [+] Saved 112+224 aligned face: {idx_num:02d}")
         except Exception:
             continue
 
-    return saved_paths
+    return saved_paths, saved_paths_224
 
 
 def build_real_twins_dataset(target_pairs_per_person=8):
@@ -259,14 +279,16 @@ def build_real_twins_dataset(target_pairs_per_person=8):
 
         dir_a = os.path.join(ALIGNED_IMG_DIR, fam_id, "twin_A")
         dir_b = os.path.join(ALIGNED_IMG_DIR, fam_id, "twin_B")
+        dir_a_224 = os.path.join(ALIGNED_224_DIR, fam_id, "twin_A")
+        dir_b_224 = os.path.join(ALIGNED_224_DIR, fam_id, "twin_B")
 
         # Download and align Twin A
         print(f"  --> Downloading & Aligning: {t_a}")
-        faces_a = download_and_align_person(t_a, dir_a, aligner, max_faces=target_pairs_per_person)
+        faces_a, faces_a_224 = download_and_align_person(t_a, dir_a, dir_a_224, aligner, max_faces=target_pairs_per_person)
 
         # Download and align Twin B
         print(f"  --> Downloading & Aligning: {t_b}")
-        faces_b = download_and_align_person(t_b, dir_b, aligner, max_faces=target_pairs_per_person)
+        faces_b, faces_b_224 = download_and_align_person(t_b, dir_b, dir_b_224, aligner, max_faces=target_pairs_per_person)
 
         if len(faces_a) >= 2 and len(faces_b) >= 2:
             dataset_catalog[fam_id] = {
@@ -274,6 +296,8 @@ def build_real_twins_dataset(target_pairs_per_person=8):
                 "twin_B_name": t_b,
                 "twin_A_faces": faces_a,
                 "twin_B_faces": faces_b,
+                "twin_A_faces_224": faces_a_224,
+                "twin_B_faces_224": faces_b_224,
             }
             print(f"  [SUCCESS] {fam_id}: {len(faces_a)} photos for {t_a}, {len(faces_b)} photos for {t_b}")
         else:
@@ -294,6 +318,8 @@ def build_real_twins_dataset(target_pairs_per_person=8):
         fam = dataset_catalog[fam_id]
         a_faces = fam["twin_A_faces"]
         b_faces = fam["twin_B_faces"]
+        a_224 = fam["twin_A_faces_224"]
+        b_224 = fam["twin_B_faces_224"]
 
         # 1. Genuine Pairs (label=1, is_twin=0)
         # Twin A vs Twin A
@@ -302,6 +328,9 @@ def build_real_twins_dataset(target_pairs_per_person=8):
                 genuine_pairs.append({
                     "image1": a_faces[i],
                     "image2": a_faces[j],
+                    "image1_224": a_224[i],
+                    "image2_224": a_224[j],
+                    "family_id": fam_id,
                     "label": 1,
                     "is_twin": 0,
                     "group": "genuine",
@@ -313,6 +342,9 @@ def build_real_twins_dataset(target_pairs_per_person=8):
                 genuine_pairs.append({
                     "image1": b_faces[i],
                     "image2": b_faces[j],
+                    "image1_224": b_224[i],
+                    "image2_224": b_224[j],
+                    "family_id": fam_id,
                     "label": 1,
                     "is_twin": 0,
                     "group": "genuine",
@@ -321,11 +353,14 @@ def build_real_twins_dataset(target_pairs_per_person=8):
 
         # 2. Twin Imposter Pairs (label=0, is_twin=1) - Extreme Hard Negative
         # Twin A vs Twin B
-        for img_a in a_faces:
-            for img_b in b_faces:
+        for idx_a, img_a in enumerate(a_faces):
+            for idx_b, img_b in enumerate(b_faces):
                 twin_imposter_pairs.append({
                     "image1": img_a,
                     "image2": img_b,
+                    "image1_224": a_224[idx_a],
+                    "image2_224": b_224[idx_b],
+                    "family_id": fam_id,
                     "label": 0,
                     "is_twin": 1,
                     "group": "twin_imposter",
@@ -341,6 +376,10 @@ def build_real_twins_dataset(target_pairs_per_person=8):
                 general_imposter_pairs.append({
                     "image1": f1["twin_A_faces"][0],
                     "image2": f2["twin_A_faces"][0],
+                    "image1_224": f1["twin_A_faces_224"][0],
+                    "image2_224": f2["twin_A_faces_224"][0],
+                    "family_id_1": fam_id1,
+                    "family_id_2": fam_id2,
                     "label": 0,
                     "is_twin": 0,
                     "group": "general_imposter",
